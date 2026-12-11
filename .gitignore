@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.pyc
+g1_control/docs/*.png
+.pytest_cache/
+# Third-party simulator checkout (~400 MB): git clone https://github.com/unitreerobotics/unitree_mujoco
+unitree_mujoco/
+# Unitree's pre-trained G1 walking policy (sparse checkout, ~0.5 MB): see README
+unitree_rl_gym/
+# Custom hand movements saved from the console
+g1_control/hand/user_movements.json
+# Unitree Inspire hand model (sparse checkout of xr_teleoperate, ~16 MB): see README
+xr_teleoperate/
+# GPU tracker environment and model files (several GB): see README, "What to download"
+.venv-tracker/
+models/
+# Unitree's Python SDK checkout, installed editable into .venv: see README
+unitree_sdk2_python/
+# Pose benchmark only: its environment, the InstantHMR checkout, and data (CMU Panoptic is
+# research-only and may not be redistributed), runs and logs: see README
+.venv-bench/
+third_party/
+data/
+# MuJoCo's own log
+MUJOCO_LOG.TXT

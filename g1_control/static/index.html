@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Local Ethernet control console for a Unitree G1 EDU.">
+  <title>G1 / Operator console</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+  <script src="/hand.js" defer></script>
+  <script src="/full.js" defer></script>
+</head>
+<body>
+  <aside class="rail">
+    <a class="brand" href="#operate" aria-label="G1 console home"><span class="brand-icon">U</span><span>G1<span class="brand-sub">OPERATOR CONSOLE</span></span></a>
+    <div class="rail-label">WORKSPACE</div>
+    <nav aria-label="Main navigation">
+      <button class="nav active" data-tab="operate"><span>⌘</span> Control room</button>
+      <button class="nav" data-tab="hand"><span>✋</span> Dexterous hand</button>
+      <button class="nav" data-tab="full"><span>◎</span> Robot + hands</button>
+      <button class="nav" data-tab="setup"><span>⇄</span> Ethernet setup</button>
+      <button class="nav" data-tab="reference"><span>≡</span> Action reference</button>
+    </nav>
+    <div class="rail-bottom"><span class="local-dot"></span> LOCAL CONNECTION<br><small id="railProfile">127.0.0.1 · G1 EDU<br>DDS domain 0</small></div>
+  </aside>
+
+  <main>
+    <header class="topbar"><div><span class="eyebrow">UNITREE / G1 EDU</span><h1><span id="pageTitle">Control room</span><span class="pill neutral" id="modeBadge" title="G1 connection">OFFLINE</span></h1></div><div class="top-actions"><span class="status" id="topStatus"><i></i> Disconnected</span><button class="stop" id="stopButton">■ &nbsp; Stop & disarm <kbd>Esc</kbd></button></div></header>
+    <div class="notice" id="notice" role="status" aria-live="polite">Start the simulator, then connect to it. Robot connections stay disabled until you enable live mode, and commands until you arm control.</div>
+
+    <section id="operate" class="tab-panel">
+      <div class="overview">
+        <div><span class="mini-label">MOTION SERVICE</span><strong id="serviceValue">Not connected</strong><span id="serviceDetail">Read-only check before arming</span></div>
+        <div><span class="mini-label">ROBOT MODE</span><strong id="fsmValue">—</strong><span id="fsmDetail">Reported by GetFsmId</span></div>
+        <div><span class="mini-label">CONTROL AUTHORITY</span><strong id="authorityValue">Disarmed</strong><span id="authorityDetail">No browser owns control</span></div>
+        <div><span class="mini-label">COMMAND VELOCITY</span><strong id="velocityValue">0.00 <small>m/s</small></strong><span id="yawValue">0.00 rad/s rotation</span></div>
+      </div>
+      <section class="card startup-card" aria-labelledby="startupTitle">
+        <div class="card-head"><h2 id="startupTitle">Start-up sequence</h2><span class="tiny" id="startupHint">G1 MANUAL · POWER ON → DAMPING → LOCK STAND → MAIN OPERATION CONTROL</span></div>
+        <ol class="steps" id="startupSteps"></ol>
+        <p class="helper" id="startupNote">Connect and arm to start. Each step unlocks the next, as on the remote.</p>
+      </section>
+      <div class="workspace">
+        <div class="left-column">
+          <section class="card connection-card"><div class="card-head"><h2><span class="section-number">01</span> Connection</h2><span class="tiny">ETHERNET</span></div>
+            <label class="field-label" for="connectionMode">Environment</label>
+            <select id="connectionMode"><option value="sim" selected>Simulator · DDS (MuJoCo / Isaac Lab)</option><option value="robot">Live · G1 EDU</option></select>
+            <label class="field-label" for="address" id="addressLabel">DDS bind address on this PC</label><input id="address" value="127.0.0.1" autocomplete="off" spellcheck="false" inputmode="decimal">
+            <p class="helper" id="addressHelp">127.0.0.1 for a simulator on this PC.</p>
+            <button class="primary full" id="connectButton">Connect to simulator <span>↗</span></button><button class="text-button full" id="disconnectButton" disabled>Disconnect</button>
+            <p class="live-note" id="liveNote">Simulator mode needs a running simulator publishing rt/lowstate.</p>
+          </section>
+          <section class="card"><div class="card-head"><h2><span class="section-number">02</span> Enable control</h2><span class="lock-icon">◇</span></div>
+            <p class="helper">Confirm the physical setup each time you arm.</p>
+            <label class="check"><input type="checkbox" id="checkClear"><span>Clear, level operating area</span></label>
+            <label class="check"><input type="checkbox" id="checkSupport"><span>Robot supported for its current pose; controller within reach</span></label>
+            <label class="check"><input type="checkbox" id="checkNormal"><span>Built-in motion service running; no low-level controller active</span></label>
+            <button class="arm-button full" id="armButton" disabled>◇ &nbsp; Arm this console</button>
+            <p class="helper">Stop & disarm requests zero velocity. Damping Mode and Zero Torque Mode are separate commands that remove balance.</p>
+          </section>
+        </div>
+
+        <section class="card drive-card"><div class="card-head"><h2><span class="section-number">03</span> Locomotion</h2><span class="pill neutral" id="driveBadge">LOCKED</span></div>
+          <div class="robot-view" aria-label="G1 front view schematic">
+            <div class="view-corner">G1 EDU<br><small>FRONT VIEW / SCHEMATIC</small></div>
+            <svg viewBox="0 0 260 230" role="img" aria-label="Humanoid robot schematic">
+              <defs><linearGradient id="bodyShade" x1="0" x2="1"><stop stop-color="#d5dae2"/><stop offset=".5" stop-color="#f5f7fa"/><stop offset="1" stop-color="#bcc4d0"/></linearGradient></defs>
+              <ellipse cx="130" cy="216" rx="67" ry="9" fill="#d7dfe9" opacity=".55"/>
+              <path d="M22 192H238M37 209H223M54 224H206M66 181L43 228M98 181L91 228M162 181L169 228M194 181L217 228" stroke="#dce2eb" fill="none"/>
+              <g stroke="#8c98a9" stroke-width="1.3" stroke-linejoin="round">
+                <rect x="114" y="18" width="32" height="31" rx="12" fill="url(#bodyShade)"/><rect x="119" y="25" width="22" height="12" rx="5" fill="#263348" stroke="#263348"/>
+                <path d="M121 49V57H139V49" fill="#46546b"/>
+                <path d="M105 56L95 64L101 108L112 115H148L159 108L165 64L155 56Z" fill="url(#bodyShade)"/>
+                <path d="M117 66H143L149 94H111Z" fill="#38485e" stroke="#38485e"/><path d="M124 72H136V87H124Z" fill="#92a1b8"/>
+                <circle cx="94" cy="68" r="10" fill="#48556a"/><circle cx="166" cy="68" r="10" fill="#48556a"/>
+                <path d="M84 70L77 108L89 112L100 78M176 70L183 108L171 112L160 78" fill="url(#bodyShade)"/>
+                <circle cx="83" cy="113" r="7" fill="#48556a"/><circle cx="177" cy="113" r="7" fill="#48556a"/>
+                <path d="M76 115L73 145L84 149L90 116M184 115L187 145L176 149L170 116" fill="url(#bodyShade)"/>
+                <path d="M73 145L70 158L80 161L84 149M187 145L190 158L180 161L176 149" fill="#48556a"/>
+                <path d="M112 115H148L151 135L139 141H121L109 135Z" fill="#56657b"/>
+                <path d="M110 136L106 166L122 169L127 141M150 136L154 166L138 169L133 141" fill="url(#bodyShade)"/>
+                <circle cx="114" cy="172" r="8" fill="#48556a"/><circle cx="146" cy="172" r="8" fill="#48556a"/>
+                <path d="M107 179L105 204H121L122 179M153 179L155 204H139L138 179" fill="url(#bodyShade)"/>
+                <path d="M105 202L100 213H123L121 202M155 202L160 213H137L139 202" fill="#48556a"/>
+              </g>
+              <path d="M205 58V98M185 78H225" stroke="#426dea" stroke-width="1.5"/><text x="231" y="82" fill="#66768d" font-size="10">Z</text>
+            </svg>
+            <div class="view-bottom"><span><i id="robotDot"></i> <span id="robotViewStatus">Awaiting connection</span></span><span>23 / 29 DoF</span></div>
+            <p class="sim-missing" id="simMissing" hidden>Simulator view not running. Start it in a terminal:<br><code>.venv\Scripts\python.exe -m g1_control.sim.mujoco_g1</code></p>
+            <div class="sim-panel" id="simPanel" hidden>
+              <div class="sim-frame"><img id="simView" alt="Live MuJoCo view of the simulated G1. Drag to orbit, scroll to zoom, double-click to reset." draggable="false"><span class="sim-tag">SIMULATION · NOT UNITREE FIRMWARE</span></div>
+              <div class="sim-toolbar" role="toolbar" aria-label="Simulator view">
+                <button type="button" id="simFollow" aria-pressed="true" title="Keep the camera on the robot">Follow</button>
+                <button type="button" id="simReset" title="Reset the camera">Reset view</button>
+                <span class="sim-sep"></span>
+                <button type="button" data-band="-0.1" title="Raise the robot on its support band (gantry)">▲ Raise</button>
+                <button type="button" data-band="0.1" title="Lower the robot on its support band (gantry)">▼ Lower</button>
+                <button type="button" id="simFloor" title="Lower until both feet are flat on the floor, band still holding about half the weight">Lower to floor</button>
+                <button type="button" id="simBand" title="Attach or release the support band">Release band</button>
+                <span class="sim-sep"></span>
+                <button type="button" id="simRobotReset" title="Put the robot back in the band, powered on in Zero Torque Mode">Reset robot</button>
+                <button type="button" id="simPop" title="Float the view so it stays visible while you scroll">Pop out</button>
+              </div>
+              <div class="sim-status" id="simStatus" role="status" aria-live="polite">Connecting to the simulator view…</div>
+            </div>
+          </div>
+          <div id="driveFocus" tabindex="0" aria-label="Drive controls. Hold Space and W A S D or Q E to move.">
+            <div class="drive-heading"><span class="mini-label">PRESS & HOLD TO MOVE</span><span class="key-hint">W A S D · Q E</span></div>
+            <div class="drive-controls">
+              <div class="dpad"><button class="motion forward" data-drive="forward" aria-label="Move forward">↑<small>W</small></button><button class="motion left" data-drive="left" aria-label="Strafe left">←<small>A</small></button><div class="pad-center">＋</div><button class="motion right" data-drive="right" aria-label="Strafe right">→<small>D</small></button><button class="motion back" data-drive="back" aria-label="Move backward">↓<small>S</small></button></div>
+              <div class="turn-pad"><button class="motion" data-drive="turnLeft" aria-label="Turn left">↶<small>Q</small></button><span>ROTATE</span><button class="motion" data-drive="turnRight" aria-label="Turn right">↷<small>E</small></button></div>
+            </div>
+            <p class="keyboard-note">Keyboard: focus here, hold <kbd>Space</kbd> + direction. Release to stop.</p>
+          </div>
+          <div class="speed-row"><label for="speed">Travel speed <strong id="speedLabel">0.15 m/s</strong></label><input id="speed" type="range" min="0.05" max="0.30" step="0.05" value="0.15"><div class="range-labels"><span>PRECISE</span><span>0.30 m/s MAX</span></div></div>
+          <div class="speed-row"><label for="turnSpeed">Turn speed <strong id="turnLabel">0.20 rad/s</strong></label><input id="turnSpeed" type="range" min="0.10" max="0.40" step="0.05" value="0.20"></div>
+          <div class="lease-note"><span>◷</span> Finite commands · 350 ms velocity duration · heartbeat watchdog</div>
+        </section>
+
+        <div class="right-column"><section class="card"><div class="card-head"><h2><span class="section-number">04</span> Modes & gait</h2></div><p class="helper">Names and remote buttons as in Unitree’s G1 manual. Buttons unlock in the modes the manual allows them from.</p><div id="postureActions" class="action-list"></div></section>
+          <section class="card telemetry-card"><div class="card-head"><h2>State feedback</h2><span class="tiny">READ ONLY</span></div><div class="telemetry-line"><span>Low-state stream</span><strong id="telemetryState">—</strong></div><div class="telemetry-line"><span>Max motor temperature</span><strong id="temperature">—</strong></div><div class="telemetry-line"><span>Roll / pitch</span><strong id="orientation">—</strong></div><p class="helper">Live values appear when rt/lowstate is received.</p></section>
+        </div>
+      </div>
+
+      <section class="card gestures-card"><div class="card-head"><div><h2>Gestures & arm actions</h2><p class="helper" id="armMessage">Connect to query the robot’s available arm actions.</p></div><span class="tiny">FIRMWARE DEPENDENT</span></div><div id="gestureActions" class="gesture-grid"></div></section>
+      <div class="bottom-grid"><section class="card"><div class="card-head"><h2>Protection modes</h2><span class="tiny danger-text">SUPPORT ROBOT FIRST</span></div><div id="protectionActions" class="protection-grid"></div><p class="helper">Both remove active balance: a standing robot falls unless supported. Zero Torque Mode is entered from Damping Mode. Stop & disarm only requests zero velocity; it is not a hardware emergency stop.</p></section><section class="card log-card"><div class="card-head"><h2>Command log</h2><span class="tiny">ACKNOWLEDGEMENTS ≠ COMPLETION</span></div><ol id="eventLog" aria-label="Command events"></ol></section></div>
+    </section>
+
+    <section id="hand" class="tab-panel" hidden>
+      <div class="hand-head">
+        <div><span class="eyebrow">MODBUS TCP · 6 DOF / 12 JOINTS · 17 TACTILE PADS</span><h2 class="hand-title">Inspire RH56DFTP <span class="pill neutral" id="handBadge">OFFLINE</span></h2>
+          <p class="helper">Registers and ranges from the RH56DFTP user manual (V1.0.0). Every value is range-checked before it is sent. Stop holds the hand where it is; it is not an emergency stop.</p></div>
+        <button class="stop" id="handStop" type="button">■ &nbsp; Stop (hold) <kbd>Esc</kbd></button>
+      </div>
+      <div class="hand-grid">
+        <section class="card hand-connection"><div class="card-head"><h2><span class="section-number">01</span> Connection</h2><span class="tiny" id="handLink">NOT CONNECTED</span></div>
+          <label class="field-label" for="handTarget">Hand</label>
+          <select id="handTarget"></select>
+          <div class="hand-address"><div><label class="field-label" for="handAddress">IPv4 address</label><input id="handAddress" autocomplete="off" spellcheck="false" inputmode="decimal"></div>
+            <div><label class="field-label" for="handPort">Port</label><input id="handPort" type="number" min="1" max="65535" value="6000"></div></div>
+          <p class="helper" id="handTargetHelp">Start the simulator: <code>.venv\Scripts\python.exe -m g1_control.sim.inspire_hand</code></p>
+          <button class="primary full" id="handConnect" type="button">Connect <span>↗</span></button>
+          <button class="text-button full" id="handDisconnect" type="button" disabled>Disconnect</button>
+          <button class="arm-button full" id="handEnable" type="button" disabled>◇ &nbsp; Enable hand control</button>
+          <button class="secondary full hand-clear" id="handClear" type="button" disabled>Clear errors</button>
+          <p class="helper">Connecting only reads. Control is held by one browser and drops when this tab loses focus or you leave the hand page.</p>
+        </section>
+
+        <section class="card hand-view-card"><div class="card-head"><h2><span class="section-number">02</span> Hand</h2><span class="tiny" id="handViewTag">LIVE STATE</span></div>
+          <p class="notice error hand-sim-warning" id="handSimWarning" role="status" hidden></p>
+          <div class="hand-sim" id="handSim" hidden>
+            <div class="sim-frame hand-frame"><img id="handView" alt="Live MuJoCo view of the simulated RH56DFTP hand. Drag to orbit, scroll to zoom, double-click to reset." draggable="false"><span class="sim-tag">SIMULATION · UNITREE HAND MODEL</span></div>
+            <div class="sim-toolbar hand-toolbar" role="toolbar" aria-label="Hand simulator">
+              <label for="handObject">Object</label><select id="handObject"><option value="none">None</option><option value="ball">Ball</option><option value="bar">Bar</option></select>
+              <button type="button" id="handViewReset" title="Reset the camera">Reset view</button>
+              <button type="button" id="handSimReset" title="Open the hand and remove the object, as after power-on">Reset hand</button>
+            </div>
+            <div class="sim-status" id="handSimStatus" role="status" aria-live="polite">Waiting for the hand simulator…</div>
+          </div>
+          <p class="sim-missing hand-missing" id="handSimMissing" hidden>Hand simulator view not running. Start it in a terminal:<br><code>.venv\Scripts\python.exe -m g1_control.sim.inspire_hand</code></p>
+          <div class="table-wrap"><table class="hand-table"><thead><tr><th>DOF</th><th>Target</th><th>Actual</th><th>Angle</th><th>Force</th><th>Current</th><th>Status</th><th>Temp</th></tr></thead><tbody id="handRows"></tbody></table></div>
+        </section>
+
+        <section class="card hand-presets"><div class="card-head"><h2><span class="section-number">03</span> Predefined movements</h2><label class="hand-loop"><input type="checkbox" id="handLoop"> Loop</label></div>
+          <p class="helper">Gestures park the thumb, set the fingers, then bring the thumb in, so it never crosses a moving finger. Each step waits until the fingers arrive or reach their force limit.</p>
+          <div class="hand-sliders">
+            <label for="handSpeed">Speed <strong id="handSpeedLabel">600</strong><small>0–1000 · 1000 = full stroke in 0.6 s</small></label><input id="handSpeed" type="range" min="0" max="1000" step="10" value="600">
+            <label for="handForce">Force limit <strong id="handForceLabel">1000 g</strong><small>0–3000 g at the fingertip</small></label><input id="handForce" type="range" min="0" max="3000" step="50" value="1000">
+          </div>
+          <div id="handPresets" class="hand-preset-list"></div>
+          <div class="hand-playing" id="handPlaying" hidden></div>
+        </section>
+
+        <section class="card hand-camera" id="handCamera"><div class="card-head"><h2><span class="section-number">04</span> Camera control <span class="pill neutral" id="trackerBadge">TRACKER OFF</span></h2><span class="tiny" id="trackerInfo">WILOR · 3D HAND RECONSTRUCTION ON THE GPU</span></div>
+          <div class="camera-flow">
+            <div class="camera-preview">
+              <div class="sim-frame camera-frame"><img id="trackerView" alt="Camera preview with the tracked hand skeleton" draggable="false"><span class="sim-tag">CAMERA · WILOR</span><div class="countdown" id="streamCountdown" hidden aria-live="assertive"></div>
+                <p class="camera-off" id="trackerOff">Tracker not running. Start it in a terminal:<br><code>.venv-tracker\Scripts\python.exe -m g1_control.tracking.wilor_service</code></p></div>
+              <div class="camera-values" id="trackerValues"></div>
+            </div>
+            <ol class="camera-steps">
+              <li id="camStep1"><strong>1 · Tracker</strong><span id="trackerStatus">Waiting for the tracker…</span></li>
+              <li id="camStep2"><strong>2 · Camera & hand</strong>
+                <div class="camera-row"><label for="trackerCamera">Camera</label><select id="trackerCamera"><option value="0">0 · first camera</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+                  <label for="trackerHand">Your hand</label><select id="trackerHand"><option value="right">Right</option><option value="left">Left</option><option value="any">Either</option></select>
+                  <label class="hand-loop"><input type="checkbox" id="trackerMirror" checked> Mirror</label></div></li>
+              <li id="camStep3"><strong>3 · Calibrate</strong><span>Hold the pose for a second, then press. Open hand sets all six ranges; Fist sets the four fingers (the thumb keeps its range).</span>
+                <div class="camera-row"><button class="secondary" type="button" id="calibOpen">Open hand</button><button class="secondary" type="button" id="calibFist">Fist</button><button class="text-button" type="button" id="calibReset">Defaults</button><span class="tiny" id="calibState">DEFAULT RANGES</span></div></li>
+              <li id="camStep4"><strong>4 · Preview</strong><span>Move your hand: the bars follow it. Nothing is sent to the hand yet.</span>
+                <div class="camera-row"><label class="hand-loop" title="Corrects for the robot thumb's different build: an OK sign or pinch brings the robot's thumb and index tips together, and a fist folds its thumb across the fingers."><input type="checkbox" id="trackerAssist" checked> Fingertip assist</label><span class="tiny" id="assistState"></span></div></li>
+              <li id="camStep5"><strong>5 · Control the hand</strong><span id="streamHelp">Connect a hand and enable hand control first.</span>
+                <div class="camera-row"><button class="stream-button" type="button" id="streamStart" disabled>▶ Start control</button>
+                  <button class="secondary" type="button" id="streamEnd" disabled>■ End control</button></div>
+                <span class="tiny control-hint">Starts after a 3-2-1 countdown. To end, show peace signs ✌✌ with both hands for a second, or press End control or Esc.</span>
+                <span class="camera-stream-state" id="streamState"></span></li>
+              <li id="camStep6"><strong>6 · Record</strong><span>Adds a builder step whenever your hand pose changes clearly.</span>
+                <div class="camera-row"><button class="secondary" type="button" id="recordToggle">● Record steps</button><span class="tiny" id="recordState"></span></div></li>
+            </ol>
+          </div>
+          <p class="helper">WiLoR and MANO are licensed for non-commercial research use only. Tracking runs on this PC; camera images never leave it. Control starts after a 3-2-1 countdown and stays on until you end it: peace signs ✌✌ with both hands for a second (the hand freezes meanwhile, so it does not copy them), End control, Esc or losing focus. Losing your hand in view pauses writes; the hand holds its last target.</p>
+        </section>
+
+        <section class="card hand-custom"><div class="card-head"><h2><span class="section-number">05</span> Custom pose & movement</h2><label class="hand-loop" title="Send the pose while you drag the sliders"><input type="checkbox" id="handLive"> Live</label></div>
+          <p class="helper">Angles 0–1000 (1000 = open, thumb rotated out; 0 = bent, thumb across the palm). “Keep” sends −1: that DOF does not move. Degrees are the manual's ranges.</p>
+          <div id="handPose" class="hand-pose"></div>
+          <div class="hand-pose-actions">
+            <button class="primary" id="handSend" type="button" disabled>Send pose</button>
+            <button class="secondary" id="handCopy" type="button" disabled>Copy actual</button>
+            <button class="secondary" id="handAddStep" type="button">Add as step</button>
+          </div>
+          <div class="hand-builder">
+            <div class="hand-builder-head"><strong>Movement steps</strong><label class="hand-loop"><input type="checkbox" id="handStepLimits" checked> Steps include speed & force</label></div>
+            <div class="table-wrap"><table class="hand-steps"><thead><tr><th>#</th><th>Angles (L R M I TB TR)</th><th>Speed</th><th>Force</th><th>Hold s</th><th>Timeout s</th><th></th></tr></thead><tbody id="handSteps"></tbody></table></div>
+            <p class="helper" id="handStepsEmpty">No steps yet. Set a pose above and use “Add as step”.</p>
+            <div class="hand-save"><input id="handName" maxlength="60" placeholder="Movement name" autocomplete="off"><button class="secondary" id="handSave" type="button">Save</button>
+              <button class="primary" id="handPlay" type="button" disabled>Play steps</button><button class="text-button" id="handClearSteps" type="button">Clear</button>
+              <button class="text-button" id="handExport" type="button">Export</button><label class="text-button hand-import">Import<input type="file" id="handImport" accept=".json,application/json" hidden></label></div>
+          </div>
+        </section>
+
+        <section class="card hand-tactile"><div class="card-head"><h2><span class="section-number">06</span> Tactile sensors</h2><span class="tiny" id="handTactileNote">17 PADS · 0–4095</span></div>
+          <div id="handTactile" class="tactile-grid"></div>
+        </section>
+        <section class="card log-card hand-log"><div class="card-head"><h2>Hand log</h2><span class="tiny">WRITES ARE RANGE-CHECKED</span></div><ol id="handEvents" aria-label="Hand events"></ol></section>
+      </div>
+      <p class="source-note">Sources: <a href="https://static.generation-robots.com/media/user-manual-RH56E2.pdf" target="_blank" rel="noreferrer">RH56DFTP user manual ↗</a> · <a href="https://support.unitree.com/home/en/G1_developer/inspire_ftp_dexterity_hand" target="_blank" rel="noreferrer">Unitree: Inspire FTP hand on the G1 ↗</a> · <a href="https://github.com/unitreerobotics/xr_teleoperate" target="_blank" rel="noreferrer">Hand model: Unitree xr_teleoperate ↗</a></p>
+    </section>
+
+    <section id="full" class="tab-panel" hidden>
+      <div class="hand-head">
+        <div><span class="eyebrow">ONE MUJOCO SIMULATION · G1 29 DOF · 2 × INSPIRE RH56DFTP · OBJECTS</span><h2 class="hand-title">Robot + hands <span class="pill neutral" id="fullBadge">NOT RUNNING</span></h2>
+          <p class="helper">The G1 with both dexterous hands and things to handle. The robot takes the same commands as in the Control room; each hand has its own Modbus TCP interface (right 127.0.0.1:6000, left :6001), as each real hand has its own address on the robot.</p></div>
+      </div>
+      <p class="sim-missing full-missing" id="fullMissing">Start the simulator with hands in a terminal (stop the plain one and the stand-alone hand simulator first):<br><code>.venv\Scripts\python.exe -m g1_control.sim.mujoco_g1 --hands</code></p>
+      <div class="full-grid" id="fullGrid" hidden>
+        <div class="full-left">
+        <section class="card full-view-card">
+          <div class="card-head"><h2>Live view</h2>
+            <div class="full-views" role="toolbar" aria-label="Camera">
+              <button type="button" class="hand-mini" data-view="robot">Robot</button><button type="button" class="hand-mini" data-view="hands">Hands</button>
+              <button type="button" class="hand-mini" data-view="front">Front</button><button type="button" class="hand-mini" data-view="table">Table</button>
+              <button type="button" class="hand-mini" id="fullFollow" aria-pressed="true" title="Keep the camera on its target">Follow</button>
+            </div></div>
+          <div class="sim-frame"><img id="fullView" alt="Live view of the simulated G1 with two Inspire hands. Drag to orbit, scroll to zoom, double-click to reset." draggable="false"><span class="sim-tag">SIMULATION · NOT UNITREE FIRMWARE</span><div class="countdown" id="fullCountdown" hidden aria-live="assertive"></div></div>
+          <div class="sim-status full-status" id="fullStatus" role="status" aria-live="polite">Connecting…</div>
+          <div class="full-band" role="toolbar" aria-label="Support band">
+            <button type="button" class="hand-mini" data-full-band="-0.1">▲ Raise</button><button type="button" class="hand-mini" data-full-band="0.1">▼ Lower</button>
+            <button type="button" class="hand-mini" id="fullRobotReset" title="Back in the support band, Zero Torque Mode; hands open; objects cleared">Reset all</button>
+          </div>
+        </section>
+          <section class="card full-teleop" id="fullTeleop"><div class="card-head"><h2><span class="section-number">04</span> Camera teleoperation <span class="pill neutral" id="teleopBadge">TRACKER OFF</span></h2><span class="tiny" id="teleopInfo">BODY · NLF-L · HANDS · WILOR</span></div>
+            <p class="sim-missing full-missing" id="teleopMissing">Start the tracker in a terminal (it needs your GPU and camera):<br><code>.venv-tracker\Scripts\python.exe -m g1_control.tracking.wilor_service</code></p>
+            <div id="teleopBody" hidden>
+              <div class="sim-frame teleop-frame"><img id="teleopView" alt="Camera preview with your tracked body and hands" draggable="false"><span class="sim-tag">CAMERA · YOU</span><div class="countdown" id="teleopCountdown" hidden></div></div>
+              <div class="teleop-seen" id="teleopSeen"></div>
+              <div class="full-row wrap teleop-options">
+                <label class="hand-loop"><input type="checkbox" id="teleopArms" checked> Arms</label>
+                <label class="hand-loop" title="Turn your shoulders and the robot's waist turns with them (up to about 35° either way). Goes with Arms."><input type="checkbox" id="teleopTorso" checked> Torso</label>
+                <label class="hand-loop" title="Turn your hands (palm up or down, bend at the wrist) and the robot's wrists turn with them. From the hand tracker; a hand out of view holds its wrist. Goes with Arms."><input type="checkbox" id="teleopWrists" checked> Wrists</label>
+                <label class="hand-loop"><input type="checkbox" id="teleopLeft" checked> Left hand</label>
+                <label class="hand-loop"><input type="checkbox" id="teleopRight" checked> Right hand</label>
+                <label class="hand-loop" title="Your body steers the robot's walking: lean or step towards the camera to walk forward, away to walk back, to a side to sidestep; turn your shoulders to turn. Works from your head and shoulders. Needs Main Operation Control."><input type="checkbox" id="teleopLegs"> Walk</label>
+                <label class="hand-loop" title="The robot moves like your mirror image, as if you faced each other: its left arm and hand follow your right ones, and it sidesteps and turns the way you see yourself move in the preview. Untick to have it copy your sides instead."><input type="checkbox" id="teleopMirror" checked> Mirror</label>
+              </div>
+              <div class="teleop-legs" id="teleopLegsHelp" hidden>
+                <strong>Walking with your body</strong> — sitting or standing, facing the camera; it needs to see your head and shoulders. Where you are at the end of the countdown is your spot: keep still then.
+                <ul>
+                  <li><b>Lean or move towards the camera</b> and stay there: walks forward, faster the further you lean (from about 12 % closer, held for 0.4 s). <b>Lean back</b> or move away: walks backward.</li>
+                  <li><b>Lean or move to your left or right</b>: sidesteps.</li>
+                  <li><b>Turn your shoulders</b> left or right (20°+): turns. <b>Back on your spot</b>, facing the camera: stops.</li>
+                  <li>If the camera sees your knees, <b>marching on the spot</b> walks forward too.</li>
+                </ul>
+                Limited to 0.3 m/s and 0.4 rad/s, like the drive pad, which wins while you press it.
+              </div>
+              <div class="teleop-stability" aria-label="Stability">
+                <label for="teleopFilter">Arm filter</label>
+                <select id="teleopFilter"><option value="1" selected>One-Euro (recommended)</option><option value="0">Interval and median (previous)</option></select>
+                <label for="teleopCutoff" data-filter="1">Arm response <strong id="teleopCutoffLabel">0.5 Hz</strong></label>
+                <input type="range" id="teleopCutoff" data-filter="1" min="0.2" max="3" step="0.1" value="0.5">
+                <label for="teleopInterval" data-filter="0">Arm interval <strong id="teleopIntervalLabel">10°</strong></label>
+                <input type="range" id="teleopInterval" data-filter="0" min="0" max="20" step="1" value="10">
+                <label for="teleopSmoothing" data-filter="0">Smoothing <strong id="teleopSmoothingLabel">0.25 s</strong></label>
+                <input type="range" id="teleopSmoothing" data-filter="0" min="0" max="0.6" step="0.05" value="0.25">
+                <label for="teleopHandInterval">Hand interval <strong id="teleopHandIntervalLabel">4%</strong></label>
+                <input type="range" id="teleopHandInterval" min="0" max="150" step="5" value="40">
+                <label class="hand-loop teleop-depth" title="MediaPipe only (NLF's own depth is better): each arm segment's depth is rebuilt from its length in the picture and your arm's length, and averaged with MediaPipe's. On real video with 3D ground truth it roughly halved the error in how far your elbows are bent, with less jitter."><input type="checkbox" id="teleopDepthFix" checked> Rebuild arm depth from the picture (MediaPipe)</label>
+                <p class="helper" data-filter="1">Arm response: how quickly the robot's arms follow yours. Lower = steadier, higher = quicker with more shake. 0.5 Hz was the most accurate at a smoothness like real arm motion in the pose benchmark; 2 Hz cuts the delay by about a third. An arm that leaves the camera's picture holds its last pose. Hand interval: how much a finger must move before the robot's hand follows. Changes apply at once.</p>
+                <p class="helper" data-filter="0">Interval: how much your upper arm or forearm must turn (or a finger move) before the robot's follows; smaller changes are treated as camera noise. Once you move more, it follows smoothly and holds again when you are still. Larger = steadier, but small moves are ignored. Changes apply at once.</p>
+              </div>
+              <div class="full-row wrap"><span class="field-label teleop-label">Hands</span>
+                <button type="button" class="hand-mini" data-teleop-calibrate="open">Calibrate open hands</button>
+                <button type="button" class="hand-mini" data-teleop-calibrate="closed">Calibrate fists</button>
+                <button type="button" class="hand-mini" data-teleop-calibrate="reset">Defaults</button>
+                <label class="hand-loop" title="An OK sign or pinch brings the robot's thumb and index tips together; a fist folds its thumb across the fingers."><input type="checkbox" id="teleopAssist" checked> Fingertip assist</label>
+              </div>
+              <div class="full-row"><button type="button" class="primary stream-hold" id="teleopStart">▶ Start control</button>
+                <button type="button" class="secondary" id="teleopEnd" disabled>■ End control</button></div>
+              <span class="tiny control-hint">Starts after a 3-2-1 countdown. To end, show peace signs ✌✌ with both hands for a second, or press End control or Esc.</span>
+              <p class="helper teleop-state" id="teleopState" role="status" aria-live="polite"></p>
+              <p class="helper">Sit or stand facing the camera; it needs at least your head and shoulders (your arms too, for the arms). Arm the robot and bring it to Main Operation Control (01); enable the hands you want to drive (02). After the countdown your arms drive the robot's arms (rt/arm_sdk, ramped in and out over 1 s, at most 2 rad/s per joint), your torso's twist its waist, and your hands its hands; the robot keeps balancing and can walk with the pad. While you hold the end gesture the robot freezes. The end gesture, End control, Esc, leaving the page or losing your body for 1.5 s hands control back to the robot.</p>
+            </div>
+          </section>
+        </div>
+        <div class="full-side">
+          <section class="card full-robot"><div class="card-head"><h2><span class="section-number">01</span> Robot</h2><span class="tiny" id="fullRobotLink">NOT CONNECTED</span></div>
+            <div class="full-row"><button type="button" class="primary" id="fullConnect">Connect &amp; arm</button><span class="helper" id="fullAuthority">Connects to the simulator over DDS and arms this console.</span></div>
+            <ol class="steps full-steps" id="fullSteps"></ol>
+            <p class="helper" id="fullNote"></p>
+            <div class="full-drive" id="fullDrive" tabindex="0" data-drive-area aria-label="Drive controls. Hold Space and W A S D or Q E to move.">
+              <div class="dpad"><button class="motion forward" data-drive="forward" aria-label="Move forward">↑<small>W</small></button><button class="motion left" data-drive="left" aria-label="Strafe left">←<small>A</small></button><div class="pad-center">＋</div><button class="motion right" data-drive="right" aria-label="Strafe right">→<small>D</small></button><button class="motion back" data-drive="back" aria-label="Move back">↓<small>S</small></button></div>
+              <div class="turn-pad"><button class="motion" data-drive="turnLeft" aria-label="Turn left">↶<small>Q</small></button><span>ROTATE</span><button class="motion" data-drive="turnRight" aria-label="Turn right">↷<small>E</small></button></div>
+              <div class="full-gestures" id="fullGestures"></div>
+            </div>
+            <p class="helper">Hold a direction to walk (speed from the Control room's slider). Esc stops and disarms.</p>
+          </section>
+          <section class="card full-hands"><div class="card-head"><h2><span class="section-number">02</span> Hands</h2><button type="button" class="hand-mini" id="fullHandsStop" title="Both hands hold where they are">■ Stop hands</button></div>
+            <div class="full-hand-pair">
+              <div class="full-hand" data-side="left"></div>
+              <div class="full-hand" data-side="right"></div>
+            </div>
+            <p class="helper">The right hand is also the Dexterous hand page's hand (camera control, custom movements). Hand control ends when you leave this page or the window loses focus.</p>
+          </section>
+          <section class="card full-objects"><div class="card-head"><h2><span class="section-number">03</span> Objects</h2>
+              <div class="full-row"><button type="button" class="hand-mini" id="fullScene" title="Removes everything, then sets the table 0.4 m in front of the robot with the tray, cup and grab handle">Reset scene</button><button type="button" class="hand-mini" id="fullClear" title="Removes the table and every object">Remove all</button></div></div>
+            <span class="field-label">Add to the table <span class="tiny">(the table comes too)</span></span>
+            <div class="full-row wrap full-add">
+              <button type="button" class="action-button" data-objects='{"action":"add","object":"table"}' title="In front of the robot; if it is already there, it moves in front of the robot with what stands on it">Table</button>
+              <button type="button" class="action-button" data-objects='{"action":"add","object":"tray"}' title="24 × 34 cm, with a handle at each end for two hands">Tray</button>
+              <button type="button" class="action-button" data-objects='{"action":"add","object":"cup"}' title="Hollow, 8 cm wide and 10 cm tall, handle towards the robot">Cup</button>
+              <button type="button" class="action-button" data-objects='{"action":"add","object":"handle"}' title="A bar on two posts, raised so the fingers fit under it">Handle</button>
+              <button type="button" class="action-button" data-objects='{"action":"add","object":"cube"}'>Cube</button>
+              <button type="button" class="action-button" data-objects='{"action":"add","object":"can"}'>Can</button>
+              <button type="button" class="action-button" data-objects='{"action":"add","object":"ball"}'>Ball</button>
+              <button type="button" class="action-button" data-objects='{"action":"add","object":"crate"}' title="30 cm, 2 kg, at the near edge in front of the robot, for both hands. What stands there moves to the back of the table.">Box</button>
+            </div>
+            <span class="field-label">On the floor, to push or kick</span>
+            <div class="full-row wrap full-add">
+              <button type="button" class="action-button" data-objects='{"action":"drop","object":"ball"}'>Ball</button>
+              <button type="button" class="action-button" data-objects='{"action":"drop","object":"crate"}'>Box</button>
+            </div>
+            <div class="full-give">
+              <label for="fullGiveObject" class="field-label">Hand an object to the robot</label>
+              <div class="full-row">
+                <select id="fullGiveObject"><option value="can">Can, 6 × 9 cm</option><option value="bar">Bar, 3.2 × 12 cm</option></select>
+                <select id="fullGiveSide" aria-label="Which hand"><option value="right">Right hand</option><option value="left">Left hand</option></select>
+                <button type="button" class="secondary" id="fullGive">Give &amp; grip</button>
+              </div>
+              <p class="helper">The object is held against the palm (weightless, like someone handing it over) until the fingers grip it, at most 4 s. With hand control enabled the hand closes with the Wrap grip; otherwise close it yourself.</p>
+            </div>
+            <ul class="full-object-list" id="fullObjects"></ul>
+            <p class="helper">Adding something already in the scene puts it back in its place. Reach for the table with camera teleoperation (04): it stands 0.4 m from the robot, and the palms reach about 0.42 m ahead of the pelvis at table height, so walk the robot about 0.1–0.15 m closer first (its feet fit under the table). The tray, cup, handle, cube and box stand near the edge. The cube goes on the tray or the box when one stands at its place, and the box and tray push what stands in their way to the back. Walk into the ball or box on the floor to push them. <strong>Reset all</strong> (above the view) also resets the robot.</p>
+          </section>
+
+        </div>
+      </div>
+    </section>
+
+    <section id="setup" class="tab-panel" hidden>
+      <div class="page-intro"><span class="eyebrow">PC → ETHERNET → G1</span><h2>A direct connection to your robot.</h2><p>The browser talks to the local Python service. The SDK uses DDS domain 0 over the selected Ethernet adapter. The UI does not need to be installed on the robot.</p></div>
+      <div class="setup-grid"><section class="card"><h2>1. Check the Ethernet link</h2><p>Power on the G1 EDU and connect the PC to its Ethernet switch port. Windows must show the chosen Ethernet adapter as <strong>Up</strong>.</p><button class="secondary" id="refreshNetwork">Refresh adapters</button><div id="networkList" class="network-list">Adapter status has not been read.</div></section>
+        <section class="card"><h2>2. Set the PC’s IPv4 address</h2><p>Open Windows network adapter settings and edit IPv4 on the robot Ethernet adapter.</p><dl class="settings-list"><dt>PC address</dt><dd>192.168.123.222</dd><dt>Subnet mask</dt><dd>255.255.255.0</dd><dt>Gateway / DNS</dt><dd>Leave blank on the robot adapter</dd><dt>Motion computer (typical)</dt><dd>192.168.123.161</dd><dt>Development computer (typical)</dt><dd>192.168.123.164</dd></dl><p class="helper">Choose another unused PC address if .222 is already in use. Internet can stay on Wi-Fi. This app does not change Windows network settings.</p></section>
+        <section class="card"><h2>3. Verify transport and service</h2><p>From PowerShell, try <code>ping 192.168.123.161</code>. A ping response checks IP reachability; it does not verify SDK access.</p><p>Allow the app’s Python executable through Windows Firewall on the trusted robot interface/network. DDS uses UDP discovery and data traffic. Avoid disabling the firewall globally.</p><p>The panel’s Connect button calls <code>GetFsmId()</code>. A successful response verifies the high-level motion service.</p></section>
+        <section class="card"><h2>4. Enable live control deliberately</h2><p>Keep the built-in motion service running for this high-level panel. Debug/user control is intended for low-level controllers and can stop the service this UI needs.</p><pre>.\start-control.ps1 -Robot</pre><p>Select Live, enter this PC’s Ethernet IPv4, connect, complete the physical checks, and arm. Begin with a low travel speed and a brief movement.</p><p class="helper">Keep the physical controller available for commissioning and recovery. This panel is not a certified safety system.</p></section></div>
+      <p class="source-note">Sources: <a href="https://github.com/unitreerobotics/xr_teleoperate/wiki/CycloneDDS-and-UnitreeSDK-(en)" target="_blank" rel="noreferrer">Unitree networking guide ↗</a> · <a href="https://github.com/unitreerobotics/unitree_sdk2_python" target="_blank" rel="noreferrer">Python SDK ↗</a></p>
+    </section>
+
+    <section id="reference" class="tab-panel" hidden><div class="page-intro"><span class="eyebrow">CAPABILITY MAP</span><h2>Controller intent, SDK commands.</h2><p>Functions below are mapped to the installed Python SDK. Controller shortcuts vary by firmware; this panel calls the service directly.</p></div><section class="card"><div class="table-wrap"><table><thead><tr><th>Action</th><th>SDK primitive</th><th>Notes</th></tr></thead><tbody id="referenceRows"></tbody></table></div></section><section class="card unavailable-card"><h2>Controller functions without a verified mapping</h2><p>These controls are unavailable until their firmware-specific behavior is verified.</p><div id="unavailableList"></div></section><p class="source-note"><a href="https://support.unitree.com/home/en/G1_developer/basic_motion_routine" target="_blank" rel="noreferrer">Requested motion documentation ↗</a> · <a href="https://marketing.unitree.com/article/en/G1/Remote_Control.html" target="_blank" rel="noreferrer">Official controller manual ↗</a><br>The support page returned no readable article during review. The implementation uses the checked SDK source and the official controller guide; complete controller parity is not claimed.</p></section>
+    <footer>G1 EDU OPERATOR CONSOLE <span>Local execution · finite velocity commands · explicit arming</span></footer>
+  </main>
+  <dialog id="confirmDialog"><form method="dialog"><span class="eyebrow">CHECK THE ROBOT</span><h2 id="confirmTitle">Confirm transition</h2><p id="confirmText"></p><div class="dialog-actions"><button value="cancel" class="secondary">Cancel</button><button id="confirmAccept" value="confirm" class="primary">Confirm action</button></div></form></dialog>
+</body>
+</html>
